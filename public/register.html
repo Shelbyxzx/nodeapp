@@ -1,0 +1,44 @@
+<body>
+  <h2>🌸 暖心伴旅 - 注册</h2>
+  <input id="name" placeholder="你的昵称 (如: 小暖)"><br><br>
+  <input id="phone" placeholder="手机号 (11位数字)"><br><br>
+  <input id="password" type="password" placeholder="密码"><br><br>
+  
+  <select id="role" onchange="document.getElementById('invite').style.display=this.value=='boy'?'block':'none'">
+    <option value="girl">我是女生</option>
+    <option value="boy">我是男生</option>
+  </select><br><br>
+  
+  <input id="invite" placeholder="邀请码" style="display:none"><br><br>
+  
+  <button onclick="reg()">立即注册</button>
+  <button onclick="location.href='login.html'">去登录</button>
+  
+  <p id="msg"></p>
+
+  <script>
+    async function reg() {
+      const phone = document.getElementById('phone').value;
+      const name = document.getElementById('name').value;
+      
+      // 【前端校验】
+      if (phone.length !== 11 || isNaN(phone)) {
+          return document.getElementById('msg').innerText = "❌ 错误：手机号必须是11位数字";
+      }
+
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          name: name,
+          phone: phone,
+          password: document.getElementById('password').value,
+          role: document.getElementById('role').value,
+          inviteCode: document.getElementById('invite').value
+        })
+      });
+      const data = await res.json();
+      document.getElementById('msg').innerText = data.message + (data.coupleCode ? " 邀请码: " + data.coupleCode : "");
+    }
+  </script>
+</body>

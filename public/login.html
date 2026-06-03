@@ -1,0 +1,24 @@
+<body>
+  <h2>登录</h2>
+  <input id="phone" placeholder="手机号">
+  <input id="password" type="password" placeholder="密码">
+  <button onclick="login()">登录</button>
+  <script>
+    async function login() {
+      const phone = document.getElementById('phone').value;
+      const password = document.getElementById('password').value;
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ phone, password })
+      });
+      const result = await res.json();
+      // 修改 login 成功的逻辑
+if (result.success) {
+    localStorage.setItem('myPhone', phone);
+    localStorage.setItem('myName', result.data.name); // 【保存名称到本地】
+    location.href = 'main.html';
+}
+    }
+  </script>
+</body>

@@ -1,0 +1,129 @@
+<body onload="init()">
+  <div id="welcomeHeader" style="background:#1a365d; color:white; padding:15px;">
+    <h2 id="welcomeTitle">你好</h2>
+    <div id="matchArea" style="background:rgba(255,255,255,0.1); padding:10px; border-radius:5px; margin-top:10px;">
+        </div>
+  </div>
+
+  <div id="girlOnly" style="display:none; padding:20px; border:2px solid #ff7070;">
+      <h3>🌸 记一笔</h3>
+      <input type="date" id="start"> 流量: <select id="flow"><option>少</option><option>多</option></select>
+      <button onclick="upload()">保存记录</button>
+  </div>
+
+  <div id="list" style="padding:20px;"></div>
+
+  <script>
+    const phone = localStorage.getItem('myPhone');
+
+    async function init() {
+      if(!phone) location.href='login.html';
+      loadData();
+    }
+
+    async function loadData() {
+      const res = await fetch(`/api/records?phone=${phone}`);
+      const r = await res.json();
+      
+      document.getElementById('welcomeTitle').innerText = `你好，${phone} (${r.role === 'girl'?'女生':'男生'})`;
+      if(r.role === 'girl') document.getElementById('girlOnly').style.display = 'block';
+
+      // --- 配对逻辑展示 ---
+      const matchArea = document.getElementById('matchArea');
+      if (r.matchStatus === 'none') {
+        matchArea.innerHTML = `尚未配对：<input id="targetPhone" placeholder="输入对方手机号"> <button onclick="sendReq()">发起配对</button>`;
+      } else if (r.matchStatus === 'pending') {
+        if (r.requestFrom) {
+            matchArea.innerHTML = `📩 收到来自 ${r.requestFrom} 的请求：<button onclick="acceptReq()">接受并配对</button>`;
+        } else {
+            matchArea.innerHTML = `⏳ 配对请求已发出，等待对方同意...`;
+        }
+      } else {
+        matchArea.innerHTML = `✅ 已与伴侣成功配对，数据已共享`;
+      }
+
+      // --- 数据列表展示 ---
+      document.getElementById('list').innerHTML = r.data.map(d => `
+        <div style="border:1px solid #ccc; margin:10px 0; padding:10px;">
+          <b>${d.startDate}</b> - ${d.flow} <br>
+          <small>AI建议：${d.aiAdvice}</small>
+        </div>
+      `).join('') || '暂无记录';
+    }
+
+    async function sendReq() {
+      const targetPhone = document.getElementById('targetPhone').value;
+      await fetch('/api/match/request', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ myPhone: phone, targetPhone })
+      });
+      alert("请求已发送");
+      loadData();
+    }
+
+    async function acceptReq() {
+      await fetch('/api/match/accept', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ myPhone: phone })
+      });
+      alert("配对成功！");
+      loadData();
+    }
+
+        async function upload() {
+
+      const data = {
+
+        phone,
+
+        startDate: document.getElementById('start').value,
+
+        endDate: document.getElementById('end').value,
+
+        flow: getFinalValue('flowSelect', 'flowCustom'),
+
+        painLevel: getFinalValue('painSelect', 'painCustom'),
+
+        mood: document.getElementById('mood').value,
+
+        note: document.getElementById('note').value
+
+      };
+
+
+
+      if(!data.startDate) return alert("请至少选择开始日期！");
+
+
+
+      try {
+
+          const res = await fetch('/api/records', {
+
+            method: 'POST',
+
+            headers: {'Content-Type': 'application/json'},
+
+            body: JSON.stringify(data)
+
+          });
+
+          const result = await res.json();
+
+          alert(result.message);
+
+          loadData();
+
+      } catch (err) {
+
+          alert("上传失败，请检查网络。");
+
+      }
+
+    }
+
+
+  </script>
+</body>
